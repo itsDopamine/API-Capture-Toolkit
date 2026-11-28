@@ -35,7 +35,7 @@
     return {
       log: {
         version: '1.2',
-        creator: { name: 'API Capture Toolkit', version: '0.1.0' },
+        creator: { name: 'API Capture Toolkit', version: '0.1.1' },
         entries: (records || []).map((r) => ({
           startedDateTime: new Date(r.startedAt || Date.now()).toISOString(),
           time: r.duration || 0,

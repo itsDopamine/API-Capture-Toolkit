@@ -21,7 +21,7 @@ const header = [
   '// ==UserScript==',
   '// @name         API Capture Toolkit - 抓取并导出 Postman JSON',
   '// @namespace    https://local/api-capture-toolkit',
-  '// @version      0.1.0',
+  '// @version      0.1.1',
   '// @description  抓取 fetch/XHR，默认导出 Postman v2.1 JSON；支持域名多选、去重、脱敏与可拖拽悬浮面板。',
   '// @match        *://*/*',
   '// @noframes',
