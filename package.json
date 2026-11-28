@@ -5,6 +5,8 @@
   "description": "Capture browser API requests from a DevTools panel or a userscript, export as Postman JSON",
   "scripts": {
     "test": "node --test test",
-    "build": "node scripts/build-userscript.js"
+    "build": "node scripts/build-userscript.js",
+    "release:prepare": "node scripts/prepare-release.js",
+    "release:publish": "node scripts/prepare-release.js --publish"
   }
 }

@@ -96,6 +96,49 @@ npm run build     # 重新生成 dist/api-capture.user.js
 
 项目没有第三方运行时依赖；核心逻辑为原生 JavaScript。
 
+## 发版
+
+版本号基线取 `package.json`、`manifest.json`、本地 Git tag 和**远端 Git tag**（`vX.Y.Z`）中的最大值。远端 tag 默认通过 `git ls-remote --tags origin` 实时读取，不需要先 `git fetch --tags`；读取失败时脚本直接报错，避免用过期本地状态发版。网络不可用时可显式加 `--offline` 跳过远端读取，此时不再保证与远端同步。
+
+默认只同步版本号并重建产物，**不会**提交、打 tag、推送或发布：
+
+```bash
+npm run release:prepare              # 默认 patch：0.1.0 -> 0.1.1
+npm run release:prepare -- minor     # 0.1.0 -> 0.2.0
+npm run release:prepare -- major     # 0.1.0 -> 1.0.0
+npm run release:prepare -- 0.2.0     # 直接指定版本，必须高于基线
+npm run release:prepare -- --dry-run # 只预览，不写文件
+npm run release:prepare -- --force 0.1.0 # 强制写回旧版本
+npm run release:prepare -- --offline # 不读远端 tag，仅用本地状态
+```
+
+脚本会更新以下位置，并重新生成 `dist/api-capture.user.js`：
+
+- `manifest.json` 的 `version`
+- `package.json` 的 `version`
+- `core/formats.js` 中 HAR 导出器的 `creator.version`
+- `scripts/build-userscript.js` 中的 `@version`
+
+要一键完成后续发布，显式加 `--publish`；默认不做这些操作：
+
+```bash
+npm run release:publish              # 等价于 release:prepare --publish
+npm run release:publish -- minor
+npm run release:publish -- --dry-run # 预览全流程，不实际执行
+```
+
+`--publish` 的前置条件：
+
+- 工作区不能有与发版无关的未提交改动
+- `origin` 指向 GitHub 仓库
+- 设置 `GITHUB_TOKEN` 或 `GH_TOKEN`，需要仓库写入权限。PowerShell 示例：
+
+```powershell
+$env:GITHUB_TOKEN = "你的 Token"
+```
+
+`--publish` 会依次执行：运行 `npm test` → 提交版本文件 → 打 `vX.Y.Z` tag → 推送提交与 tag → 用 `git archive` 生成 `apicap-extension-X.Y.Z.zip` → 创建 GitHub Release 并上传 ZIP。
+
 ## 注意事项
 
 - 敏感信息默认从导出中剔除。勾选“携带 Cookie/Auth”会保留凭据，导出文件请妥善保管。
