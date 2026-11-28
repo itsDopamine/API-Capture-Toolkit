@@ -91,6 +91,14 @@
     return out;
   }
 
+  function absoluteUrl(raw) {
+    try {
+      return new URL(String(raw || ''), page.location.href).href;
+    } catch (e) {
+      return String(raw || '');
+    }
+  }
+
   const store = storeMod.createStore({
     max: 1000,
     settings: Object.assign({}, storeMod.DEFAULT_SETTINGS, gmGet('settings', null) || {}),
@@ -118,9 +126,9 @@
         resourceType: 'fetch', startedAt: Date.now(),
       };
       if (typeof input === 'string' || input instanceof page.URL) {
-        meta.url = String(input);
+        meta.url = absoluteUrl(input);
       } else if (input && input.url) {
-        meta.url = String(input.url);
+        meta.url = absoluteUrl(input.url);
         meta.method = String(input.method || 'GET');
         meta.requestHeaders = toHeaderArray(input.headers);
       }
@@ -180,7 +188,7 @@
       const origOpen = xhr.open;
       xhr.open = function (m, u) {
         method = String(m || 'GET').toUpperCase();
-        url = String(u || '');
+        url = absoluteUrl(u || '');
         startedAt = Date.now();
         return origOpen.apply(this, arguments);
       };
@@ -227,7 +235,7 @@
     if (typeof originalBeacon === 'function') {
       page.navigator.sendBeacon = function (url, data) {
         pushRecord({
-          method: 'POST', url: String(url), requestHeaders: [],
+          method: 'POST', url: absoluteUrl(url), requestHeaders: [],
           requestBody: bodyToCapture(data), resourceType: 'xhr',
           startedAt: Date.now(), duration: 0,
         });

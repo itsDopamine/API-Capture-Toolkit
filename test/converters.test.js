@@ -135,3 +135,32 @@ test('description 记录状态码、抓取时间与重复次数', () => {
   assert.match(desc, /抓取时间: 2024-08-29/);
   assert.match(desc, /重复次数: 3/);
 });
+
+test('相对 URL 导出为可读路径名，并可指定 base 解析', () => {
+  const r = rec({ method: 'POST', url: '/api/subscription/equity/gainEquity' });
+  const item = toPostmanCollection([r], { base: 'https://a.com/home' }).item[0];
+  assert.equal(item.name, 'POST /api/subscription/equity/gainEquity');
+  assert.equal(item.request.url.host.join('.'), 'a.com');
+  const root = rec({ method: 'POST', url: 'https://gm.mmstat.com/' });
+  assert.equal(toPostmanCollection([root]).item[0].name, 'POST gm.mmstat.com/');
+});
+
+test('Postman 导出附带响应示例，响应头默认脱敏', () => {
+  const r = rec({
+    method: 'POST',
+    url: 'https://a.com/api',
+    status: 200,
+    statusText: 'OK',
+    responseHeaders: [
+      { name: 'Content-Type', value: 'application/json' },
+      { name: 'Set-Cookie', value: 'sid=1' },
+    ],
+    responseBody: '{"ok":true,"data":{"id":1}}',
+  });
+  const item = toPostmanCollection([r]).item[0];
+  assert.equal(item.response.length, 1);
+  assert.equal(item.response[0].code, 200);
+  assert.equal(item.response[0].body, '{"ok":true,"data":{"id":1}}');
+  assert.equal(item.response[0]._postman_previewlanguage, 'json');
+  assert.ok(!item.response[0].header.some((h) => h.key.toLowerCase() === 'set-cookie'));
+});

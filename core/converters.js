@@ -8,7 +8,9 @@
     'host', 'connection', 'content-length', 'keep-alive',
     'proxy-connection', 'transfer-encoding', 'upgrade',
   ]);
-  const SECRET_HEADERS = new Set(['cookie', 'authorization', 'proxy-authorization']);
+  const SECRET_HEADERS = new Set([
+    'cookie', 'set-cookie', 'authorization', 'proxy-authorization',
+  ]);
   const BODYLESS_METHODS = new Set(['GET', 'HEAD']);
 
   function getHeaders(record) {
@@ -66,15 +68,34 @@
       .includes('multipart/form-data');
   }
 
-  function buildUrlObject(urlStr) {
+  function resolveUrl(urlStr, opts) {
+    const raw = String(urlStr || '');
+    const base = opts && opts.base;
+    if (!base) return raw;
+    try { return new URL(raw, base).href; } catch (e) { return raw; }
+  }
+
+  function urlLabel(urlStr) {
+    const raw = String(urlStr || '');
+    try {
+      const u = new URL(raw);
+      const tail = u.pathname && u.pathname !== '/' ? u.pathname : u.pathname || '/';
+      return u.hostname + tail;
+    } catch (e) {
+      return raw || '/';
+    }
+  }
+
+  function buildUrlObject(urlStr, opts) {
+    const raw = resolveUrl(urlStr, opts);
     let u;
     try {
-      u = new URL(urlStr);
+      u = new URL(raw);
     } catch (e) {
-      return { raw: urlStr };
+      return { raw };
     }
     const obj = {
-      raw: urlStr,
+      raw,
       protocol: u.protocol.replace(':', ''),
       host: u.hostname.split('.'),
       path: u.pathname.split('/').filter(Boolean),
@@ -125,14 +146,42 @@
     return undefined;
   }
 
+  function itemName(record, resolvedUrl) {
+    let label = resolvedUrl || '/';
+    try {
+      const u = new URL(resolvedUrl);
+      label = u.pathname && u.pathname !== '/' ? u.pathname : u.hostname + '/';
+    } catch (e) { /* 相对路径直接使用原值 */ }
+    return `${record.method} ${label}`;
+  }
+
+  function buildPostmanResponse(record, opts, request) {
+    const body = record.responseBody;
+    if (body == null || body === '') return undefined;
+    const status = getStatus(record);
+    const responseHeaders = record.responseHeaders || [];
+    return {
+      name: status != null ? `Captured ${status}` : 'Captured response',
+      originalRequest: Object.assign({ method: record.method }, request),
+      status: record.statusText || '',
+      code: status == null ? 200 : status,
+      _postman_previewlanguage: detectRawLanguage(
+        headerValue(responseHeaders, 'content-type'), String(body)
+      ),
+      header: pickHeaders(responseHeaders, { stripSecrets: shouldStripSecrets(opts) }),
+      cookie: [],
+      body: String(body),
+    };
+  }
+
   function toPostmanItem(record, opts) {
-    const header = pickHeaders(getHeaders(record), { stripSecrets: shouldStripSecrets(opts) });
-    let pathname = '/';
-    try { pathname = new URL(record.url).pathname || '/'; } catch (e) { /* 保留默认 */ }
+    const options = opts || {};
+    const header = pickHeaders(getHeaders(record), { stripSecrets: shouldStripSecrets(options) });
+    const resolved = resolveUrl(record.url, options);
     const request = {
       method: record.method,
       header,
-      url: buildUrlObject(record.url),
+      url: buildUrlObject(record.url, options),
     };
     if (!BODYLESS_METHODS.has(String(record.method).toUpperCase())) {
       const body = buildPostmanBody(record);
@@ -144,7 +193,10 @@
     if (record.error) meta.push(`原始错误: ${record.error}`);
     if ((record.duplicateCount || 1) > 1) meta.push(`重复次数: ${record.duplicateCount}`);
     if (meta.length) request.description = meta.join(' | ');
-    return { name: `${record.method} ${pathname}`, request };
+    const item = { name: itemName(record, resolved), request };
+    const response = buildPostmanResponse(record, options, request);
+    if (response) item.response = [response];
+    return item;
   }
 
   function toPostmanCollection(records, opts) {

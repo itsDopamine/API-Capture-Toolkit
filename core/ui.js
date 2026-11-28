@@ -476,6 +476,7 @@
         format: formatSelect.value,
         includeSecrets: secretsCb.checked,
         curlFormat: curlSelect.value,
+        base: window.location.href,
         name: 'API Capture',
       });
       download(out.text, out.filename, out.mime);
