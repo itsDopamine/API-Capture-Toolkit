@@ -274,6 +274,7 @@
   const host = document.createElement('div');
   host.id = HOST_ID;
   const savedPos = gmGet('position', null) || {};
+  let windowPos = { left: savedPos.left, top: savedPos.top };
   const savedSize = gmGet('size', null) || {};
   let panelWidth = Math.max(520, Number(savedSize.width) || 760);
   let panelHeight = Math.max(360, Number(savedSize.height) || 520);
@@ -297,7 +298,7 @@
     || (globalThis.__APICAP_CSS__ || '');
   const ball = document.createElement('div');
   ball.textContent = 'API';
-  ball.title = '点击展开 API Capture 面板，拖动可移动';
+  ball.title = '点击展开 API Capture 面板';
   ball.style.cssText = [
     'width:46px', 'height:46px', 'border-radius:50%', 'display:flex',
     'align-items:center', 'justify-content:center', 'cursor:pointer',
@@ -346,14 +347,17 @@
     if (expanded) {
       panelWidth = Math.min(panelWidth, Math.max(320, window.innerWidth - 16));
       panelHeight = Math.min(panelHeight, Math.max(240, window.innerHeight - 16));
+      const desiredLeft = windowPos.left != null
+        ? windowPos.left : (parseInt(host.style.left, 10) || 0);
+      const desiredTop = windowPos.top != null
+        ? windowPos.top : (parseInt(host.style.top, 10) || 0);
       const left = Math.max(0, Math.min(
-        parseInt(host.style.left, 10) || 0,
-        Math.max(0, window.innerWidth - panelWidth)
+        desiredLeft, Math.max(0, window.innerWidth - panelWidth)
       ));
       const top = Math.max(0, Math.min(
-        parseInt(host.style.top, 10) || 0,
-        Math.max(0, window.innerHeight - panelHeight)
+        desiredTop, Math.max(0, window.innerHeight - panelHeight)
       ));
+      windowPos = { left, top };
       host.style.left = left + 'px';
       host.style.top = top + 'px';
       host.style.width = panelWidth + 'px';
@@ -363,6 +367,8 @@
       shell.style.display = 'flex';
       resizeHandle.style.display = 'block';
     } else {
+      host.style.left = Math.max(8, window.innerWidth - 64) + 'px';
+      host.style.top = Math.max(8, Math.round(window.innerHeight * 0.25)) + 'px';
       host.style.width = '46px';
       host.style.height = '46px';
       host.style.borderRadius = '50%';
@@ -420,27 +426,24 @@
   function finishDrag() {
     if (!dragging) return;
     dragging = false;
-    const wasBall = dragTarget === ball;
-    const didMove = moved;
     dragTarget = null;
     removeDragListeners();
-    gmSet('position', {
+    windowPos = {
       left: parseInt(host.style.left, 10) || 0,
       top: parseInt(host.style.top, 10) || 0,
-    });
-    if (wasBall && !didMove) setExpanded(true);
+    };
+    gmSet('position', windowPos);
   }
   function cancelDrag() {
     dragging = false;
     dragTarget = null;
     removeDragListeners();
   }
-  for (const target of [ball, handle]) {
-    target.addEventListener('pointerdown', (e) => {
-      if (e.target === collapseBtn) return;
-      beginDrag(e, target);
-    });
-  }
+  ball.addEventListener('click', () => setExpanded(true));
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.target === collapseBtn) return;
+    beginDrag(e, handle);
+  });
   collapseBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     setExpanded(false);
