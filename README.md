@@ -157,3 +157,8 @@ $env:GITHUB_TOKEN = "你的 Token"
 - 扩展抓取响应体依赖 DevTools 的 `getContent`；回调超时（2 秒）时会写入不含响应体的记录。
 - 用户脚本只 Hook 顶层页面的网络 API，不覆盖 Service Worker 等独立上下文；跨域响应的可读内容仍受浏览器同源策略限制。
 - 去重会合并“除时间戳、随机数等参数外完全相同”的请求；需要逐条查看时可关闭去重。
+
+## 参考项目
+
+- [jahnsoncade/apicatch](https://github.com/jahnsoncade/apicatch)
+- [krishnaborude/api_capture_pro](https://github.com/krishnaborude/api_capture_pro)
