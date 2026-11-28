@@ -90,12 +90,44 @@
       ext: 'json',
       mime: 'application/json',
       convert(records, opts) {
-        return JSON.stringify(
-          converters.toPostmanCollection(records, Object.assign({}, opts, {
-            name: (opts && opts.name) || `API Capture ${new Date().toLocaleString('zh-CN')}`,
-          })),
-          null, 2
-        );
+        const options = Object.assign({}, opts, {
+          name: (opts && opts.name) || `API Capture ${new Date().toLocaleString('zh-CN')}`,
+        });
+        const groups = options.groupByEndpoint === false
+          ? (records || []).map((r) => [r])
+          : converters.groupByEndpoint(records, options);
+        const items = groups.map((group) => {
+          const item = converters.toPostmanItem(group[0], options);
+          const operation = converters.extractOperation(group[0], options);
+          const params = converters.analyzeParams(group, options);
+          item.apicap = { operation, sampleCount: group.length, params };
+          const notes = [];
+          if (group.length > 1) notes.push(`同一接口合并 ${group.length} 次抓取`);
+          if (params.length) notes.push('参数: ' + converters.describeParams(params));
+          if (notes.length) {
+            item.request.description = item.request.description
+              ? item.request.description + ' | ' + notes.join(' | ')
+              : notes.join(' | ');
+          }
+          const examples = [];
+          for (const record of group) {
+            const example = converters.buildPostmanResponse(
+              record,
+              options,
+              converters.toPostmanItem(record, options).request
+            );
+            if (example) examples.push(example);
+          }
+          if (examples.length) item.response = examples;
+          return item;
+        });
+        return JSON.stringify({
+          info: {
+            name: options.name,
+            schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+          },
+          item: items,
+        }, null, 2);
       },
     },
     har: {

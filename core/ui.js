@@ -155,6 +155,8 @@
     );
 
     const row2 = el('div', { class: 'apicap-row' });
+    const groupCb = el('input', { type: 'checkbox', id: 'apicap-group' });
+    row2.appendChild(el('label', { class: 'apicap-check', for: 'apicap-group' }, [groupCb, '按接口合并']));
     const formatSelect = el('select', { class: 'apicap-select', title: '导出格式' });
     for (const key of Object.keys(formats.formats)) {
       formatSelect.appendChild(el('option', { value: key, text: formats.formats[key].label }));
@@ -324,6 +326,7 @@
       curlSelect.value = settings.curlFormat || 'bash';
       secretsCb.checked = !!settings.includeSecrets;
       dedupeCb.checked = settings.dedupe !== false;
+      groupCb.checked = settings.groupByEndpoint !== false;
       staticCb.checked = !!settings.includeStatic;
 
       const mode = store.getSettings().domainMode || 'main';
@@ -443,6 +446,7 @@
       persistSettings({ dedupe: dedupeCb.checked });
       scheduleRender();
     });
+    groupCb.addEventListener('change', () => persistSettings({ groupByEndpoint: groupCb.checked }));
     formatSelect.addEventListener('change', () => persistSettings({ format: formatSelect.value }));
     curlSelect.addEventListener('change', () => persistSettings({ curlFormat: curlSelect.value }));
 
@@ -476,6 +480,7 @@
         format: formatSelect.value,
         includeSecrets: secretsCb.checked,
         curlFormat: curlSelect.value,
+        groupByEndpoint: groupCb.checked,
         base: window.location.href,
         name: 'API Capture',
       });

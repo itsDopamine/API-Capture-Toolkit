@@ -164,3 +164,32 @@ test('Postman 导出附带响应示例，响应头默认脱敏', () => {
   assert.equal(item.response[0]._postman_previewlanguage, 'json');
   assert.ok(!item.response[0].header.some((h) => h.key.toLowerCase() === 'set-cookie'));
 });
+
+test('操作标识、路径模板与参数可选性分析', () => {
+  const r1 = rec({
+    method: 'POST',
+    url: 'https://a.com/api/directory/request?getDirList&c=web',
+    requestBody: { kind: 'raw', text: '{"action":"getDirList","version":"1.0","dirId":1}' },
+  });
+  const r2 = rec({
+    method: 'POST',
+    url: 'https://a.com/api/directory/request?addDir&c=web',
+    requestBody: { kind: 'raw', text: '{"action":"addDir","version":"1.0","dirName":"x"}' },
+  });
+  assert.equal(converters.extractOperation(r1), 'getDirList');
+  assert.equal(converters.extractOperation(r2), 'addDir');
+  assert.equal(converters.endpointKey(r1), converters.endpointKey(r2));
+  assert.equal(
+    converters.pathTemplate('/api/users/123/orders/550e8400-e29b-41d4-a716-446655440000'),
+    '/api/users/{id}/orders/{id}'
+  );
+  const params = converters.analyzeParams([r1, r2]);
+  const byName = Object.fromEntries(params.map((p) => [p.name, p]));
+  assert.equal(byName.action.role, 'discriminator');
+  assert.equal(byName.version.role, 'fixed');
+  assert.equal(byName.dirId.role, 'optional');
+  assert.equal(byName.dirId.required, false);
+  assert.equal(byName.dirId.present, 1);
+  assert.equal(byName.c.in, 'query');
+  assert.equal(byName.c.role, 'fixed');
+});

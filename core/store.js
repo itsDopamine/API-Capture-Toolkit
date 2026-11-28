@@ -9,6 +9,7 @@
     dedupe: true,
     ignoreParams: '',
     domainMode: 'main',
+    groupByEndpoint: true,
     includeStatic: false,
     includeSecrets: false,
     format: 'postman',

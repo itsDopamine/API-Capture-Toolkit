@@ -263,8 +263,167 @@
     return (records || []).map((r) => toCurl(r, opts)).join('\n\n');
   }
 
+  const DISCRIMINATOR_KEYS = [
+    'action', 'op', 'cmd', 'command', 'operation', 'event', 'func', 'function', 'do', 'type', 'method',
+  ];
+  const IGNORED_PARAM_KEYS = new Set([
+    '_', '_t', '_ts', 'timestamp', 'nonce', 'cachebust', 'cache_bust',
+  ]);
+
+  function bodyObject(record) {
+    const body = getBody(record);
+    if (!body || body.kind !== 'raw' || !body.text) return null;
+    try {
+      const parsed = JSON.parse(body.text);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function extractOperation(record, opts) {
+    const obj = bodyObject(record);
+    if (obj) {
+      for (const key of DISCRIMINATOR_KEYS) {
+        const value = obj[key];
+        if (typeof value === 'string' && value && value.length <= 80) return value;
+      }
+    }
+    const resolved = resolveUrl(record.url, opts);
+    try {
+      const u = new URL(resolved);
+      for (const [key, value] of u.searchParams.entries()) {
+        if (!value && /^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(key)) return key;
+      }
+      for (const key of DISCRIMINATOR_KEYS) {
+        const value = u.searchParams.get(key);
+        if (value) return value;
+      }
+    } catch (e) { /* 相对 URL 无 query 时忽略 */ }
+    return '';
+  }
+
+  function pathTemplate(pathname) {
+    return String(pathname || '').split('/').map((segment) => {
+      if (/^\d+$/.test(segment)) return '{id}';
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment)) return '{id}';
+      if (/^[0-9a-f]{16,}$/i.test(segment)) return '{id}';
+      if (segment.includes('@')) return '{value}';
+      return segment;
+    }).join('/');
+  }
+
+  function collectParams(record, opts) {
+    const out = [];
+    const resolved = resolveUrl(record.url, opts);
+    try {
+      const u = new URL(resolved);
+      u.searchParams.forEach((value, key) => {
+        if (!IGNORED_PARAM_KEYS.has(key.toLowerCase())) {
+          out.push({ name: key, in: 'query', value });
+        }
+      });
+    } catch (e) { /* 忽略非法 URL */ }
+    function walk(prefix, value) {
+      if (!prefix) return;
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        for (const [key, child] of Object.entries(value)) walk(prefix + '.' + key, child);
+      } else {
+        out.push({
+          name: prefix,
+          in: 'body',
+          value: value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value)),
+        });
+      }
+    }
+    const obj = bodyObject(record);
+    if (obj) for (const [key, value] of Object.entries(obj)) walk(key, value);
+    return out;
+  }
+
+  function analyzeParams(records, opts) {
+    const total = (records || []).length;
+    const operation = total ? extractOperation(records[0], opts) : '';
+    const map = new Map();
+    for (const record of records || []) {
+      const seen = new Set();
+      for (const param of collectParams(record, opts)) {
+        if (param.in === 'query' && !param.value && param.name === operation) continue;
+        const key = param.in + ':' + param.name;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (!map.has(key)) {
+          map.set(key, { name: param.name, in: param.in, present: 0, values: new Set() });
+        }
+        const info = map.get(key);
+        info.present++;
+        if (param.value !== '') info.values.add(param.value);
+      }
+    }
+    return [...map.values()].map((info) => {
+      const values = [...info.values];
+      const isOperation = DISCRIMINATOR_KEYS.includes(info.name.toLowerCase())
+        && values.indexOf(operation) !== -1;
+      let role;
+      if (isOperation) role = 'discriminator';
+      else if (total < 2) role = 'observed';
+      else if (info.present < total) role = 'optional';
+      else if (values.length === 0) role = 'empty';
+      else if (values.length === 1) role = 'fixed';
+      else role = 'variable';
+      return {
+        name: info.name,
+        in: info.in,
+        role,
+        required: info.present === total,
+        present: info.present,
+        total,
+        values: values.slice(0, 8),
+      };
+    }).sort((a, b) => a.in.localeCompare(b.in) || a.name.localeCompare(b.name));
+  }
+
+  function describeParams(list) {
+    const labels = {
+      discriminator: '操作标识', fixed: '固定值', optional: '可选',
+      variable: '多变', observed: '仅一次采样', empty: '空值',
+    };
+    return (list || []).map((p) => {
+      let detail = '';
+      if (p.role === 'fixed' && p.values.length) detail = '=' + p.values[0];
+      else if ((p.role === 'discriminator' || p.role === 'variable') && p.values.length) {
+        detail = '=[' + p.values.slice(0, 5).join(',') + ']';
+      }
+      const count = p.required ? '' : `,出现${p.present}/${p.total}`;
+      return `${p.in === 'query' ? '?' : ''}${p.name}(${labels[p.role] || p.role}${count}${detail})`;
+    }).join(', ');
+  }
+
+  function endpointKey(record, opts) {
+    const resolved = resolveUrl(record.url, opts);
+    const method = String(record.method || 'GET').toUpperCase();
+    try {
+      const u = new URL(resolved);
+      return [method, u.protocol + '//' + u.host + pathTemplate(u.pathname)].join('|');
+    } catch (e) {
+      return [method, resolved.split('?')[0]].join('|');
+    }
+  }
+
+  function groupByEndpoint(records, opts) {
+    const groups = new Map();
+    for (const r of records || []) {
+      const key = endpointKey(r, opts);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    }
+    return [...groups.values()];
+  }
+
   api.converters = {
-    pickHeaders, headerValue, isMultipart, buildUrlObject,
+    pickHeaders, headerValue, isMultipart, buildUrlObject, resolveUrl, urlLabel,
+    endpointKey, groupByEndpoint, buildPostmanResponse,
+    extractOperation, pathTemplate, collectParams, analyzeParams, describeParams,
     toPostmanCollection, toPostmanItem, toCurl, toCurlAll,
     HOP_HEADERS, SECRET_HEADERS, BODYLESS_METHODS, CURL_FORMATS,
   };

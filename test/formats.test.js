@@ -49,3 +49,47 @@ test('未知格式回退到 postman;文件名戳可指定', () => {
   assert.equal(out.format, 'postman');
   assert.equal(makeFilename('txt', new Date(2024, 0, 2, 3, 4, 5)), 'apicap-20240102-030405.txt');
 });
+
+test('同方法同路径不同 payload 合并为一个接口', () => {
+  const makeRecord = (payload, response) => Object.assign({}, records[0], {
+    id: payload,
+    url: 'https://a.com/api/directory/request',
+    requestBody: { kind: 'raw', text: payload },
+    responseBody: response,
+  });
+  const variants = [
+    makeRecord('{"a":1}', '{"ok":1}'),
+    makeRecord('{"a":1,"b":2}', '{"ok":2}'),
+  ];
+  const doc = JSON.parse(formats.postman.convert(variants));
+  assert.equal(doc.item.length, 1);
+  assert.equal(doc.item[0].name, 'POST /api/directory/request');
+  assert.equal(doc.item[0].response.length, 2);
+  assert.deepEqual(doc.item[0].response.map((r) => r.body), ['{"ok":1}', '{"ok":2}']);
+  assert.match(doc.item[0].request.description, /同一接口合并 2 次抓取/);
+  const split = JSON.parse(formats.postman.convert(variants, { groupByEndpoint: false }));
+  assert.equal(split.item.length, 2);
+});
+
+test('同路径不同 action 合并为一个接口并标注操作取值', () => {
+  const make = (action, extra) => Object.assign({}, records[0], {
+    url: 'https://a.com/api/directory/request?' + action + '&c=web',
+    requestBody: { kind: 'raw', text: JSON.stringify(Object.assign({ action, version: '1.0' }, extra)) },
+    responseBody: '{"ok":true}',
+  });
+  const doc = JSON.parse(formats.postman.convert([
+    make('getDirList', { returnDetails: true }),
+    Object.assign({}, make('getDirList', { returnDetails: true }), { id: 'dup' }),
+    make('addDir', { dirName: 'x' }),
+    Object.assign({}, make('addDir', { dirName: 'y' }), { id: 'dup2' }),
+  ]));
+  assert.equal(doc.item.length, 1);
+  assert.equal(doc.item[0].name, 'POST /api/directory/request');
+  assert.equal(doc.item[0].apicap.sampleCount, 4);
+  const params = doc.item[0].apicap.params;
+  const roles = Object.fromEntries(params.map((p) => [p.name, p.role]));
+  assert.equal(roles.action, 'discriminator');
+  assert.deepEqual(params.find((p) => p.name === 'action').values.sort(), ['addDir', 'getDirList']);
+  assert.equal(roles.version, 'fixed');
+  assert.equal(roles.dirName, 'optional');
+});
