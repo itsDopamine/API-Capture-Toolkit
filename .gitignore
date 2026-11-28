@@ -23,3 +23,6 @@ coverage/
 
 # 工作区临时文件（按项目规则）
 idoc/tmp/
+
+# 发版配置（含 Token，禁止提交）
+.release.json

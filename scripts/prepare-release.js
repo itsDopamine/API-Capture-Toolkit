@@ -7,6 +7,7 @@ const { execFileSync, execSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
 const pkgPath = path.join(root, 'package.json');
+const configPath = path.join(root, '.release.json');
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 const PUBLISH_FILES = [
   'manifest.json',
@@ -137,9 +138,30 @@ function githubRepo() {
   return { owner: match[1], name: match[2] };
 }
 
+function readReleaseConfig() {
+  try {
+    const json = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    return json && typeof json === 'object' ? json : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function resolveToken() {
+  const config = readReleaseConfig();
+  return process.env.GITHUB_TOKEN || process.env.GH_TOKEN ||
+    config.githubToken || config.token || '';
+}
+
 function preflightPublish() {
-  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
-  if (!token) fail('发布需要设置环境变量 GITHUB_TOKEN 或 GH_TOKEN');
+  if (gitSafe(['ls-files', '--error-unmatch', '.release.json'])) {
+    fail('.release.json 已被 Git 跟踪，请先从版本库移除该文件，避免泄露 Token');
+  }
+  const token = resolveToken();
+  if (!token) {
+    fail('发布需要 GitHub Token。请在仓库根目录创建 .release.json 并写入 ' +
+      '{"githubToken": "你的 Token"}，或设置环境变量 GITHUB_TOKEN / GH_TOKEN');
+  }
 
   const dirty = gitSafe(['status', '--porcelain'])
     .split(/\r?\n/)

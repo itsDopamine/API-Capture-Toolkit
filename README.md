@@ -131,7 +131,19 @@ npm run release:publish -- --dry-run # 预览全流程，不实际执行
 
 - 工作区不能有与发版无关的未提交改动
 - `origin` 指向 GitHub 仓库
-- 设置 `GITHUB_TOKEN` 或 `GH_TOKEN`，需要仓库写入权限。PowerShell 示例：
+- 配置 GitHub Token（需要仓库写入权限）。仓库根目录有模板 `.release.example.json`，复制为 `.release.json` 并填入真实 Token：
+
+```powershell
+Copy-Item .release.example.json .release.json
+```
+
+```json
+{
+  "githubToken": "github_pat_xxx"
+}
+```
+
+该文件已加入 `.gitignore`，不会被提交；键名也支持 `token`。脚本会拒绝已被 Git 跟踪的 `.release.json`，防止 Token 泄露。若需临时覆盖（例如 CI），仍可设置 `GITHUB_TOKEN` 或 `GH_TOKEN` 环境变量，它们优先于配置文件：
 
 ```powershell
 $env:GITHUB_TOKEN = "你的 Token"

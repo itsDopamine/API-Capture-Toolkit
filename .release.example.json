@@ -1,0 +1,4 @@
+{
+  "githubToken": "github_pat_替换为你的Token",
+  "_note": "复制本文件为 .release.json 并填入真实 Token；.release.json 已被 gitignore，不会提交。键名也支持 token。"
+}
