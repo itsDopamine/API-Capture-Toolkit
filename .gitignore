@@ -26,3 +26,6 @@ idoc/tmp/
 
 # 发版配置（含 Token，禁止提交）
 .release.json
+
+# 发版产物 ZIP（由 release:publish 生成，只作为 Release 附件）
+*.zip
