@@ -1,0 +1,376 @@
+.apicap-root {
+  --apicap-bg: #1f1f1f;
+  --apicap-panel: #292929;
+  --apicap-text: #e0e0e0;
+  --apicap-muted: #9aa0a6;
+  --apicap-border: #3d3d3d;
+  --apicap-input: #1a1a1a;
+  --apicap-primary: #5c6bc0;
+  --apicap-primary-hover: #4a57a3;
+  --apicap-danger: #d32f2f;
+  --apicap-row-hover: #333333;
+  --apicap-code: #171717;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  overflow: hidden;
+  background: var(--apicap-bg);
+  color: var(--apicap-text);
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  .apicap-root {
+    --apicap-bg: #ffffff;
+    --apicap-panel: #f4f4f4;
+    --apicap-text: #303030;
+    --apicap-muted: #666666;
+    --apicap-border: #cccccc;
+    --apicap-input: #ffffff;
+    --apicap-primary: #3f51b5;
+    --apicap-primary-hover: #303f9f;
+    --apicap-row-hover: #eceff1;
+    --apicap-code: #f8f8f8;
+  }
+}
+
+.apicap-root *,
+.apicap-root *::before,
+.apicap-root *::after { box-sizing: border-box; }
+
+.apicap-hidden { display: none !important; }
+.apicap-spacer { flex: 1 1 auto; }
+
+.apicap-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--apicap-panel);
+  border-bottom: 1px solid var(--apicap-border);
+  flex: 0 0 auto;
+}
+
+.apicap-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.apicap-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #49cc90;
+  box-shadow: 0 0 0 3px rgba(73, 204, 144, 0.15);
+}
+
+.apicap-dot.paused {
+  background: var(--apicap-muted);
+  box-shadow: none;
+}
+
+.apicap-status { font-weight: 600; }
+
+.apicap-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--apicap-border);
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.15);
+  color: var(--apicap-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.apicap-btn:hover { background: rgba(128, 128, 128, 0.28); }
+
+.apicap-btn-primary {
+  background: var(--apicap-primary);
+  border-color: var(--apicap-primary);
+  color: #ffffff;
+}
+
+.apicap-btn-primary:hover { background: var(--apicap-primary-hover); }
+.apicap-btn-danger { color: var(--apicap-danger); }
+.apicap-btn-sm { padding: 3px 7px; font-size: 11px; }
+
+.apicap-link {
+  border: none;
+  background: transparent;
+  color: var(--apicap-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.apicap-input,
+.apicap-select {
+  background: var(--apicap-input);
+  border: 1px solid var(--apicap-border);
+  border-radius: 4px;
+  color: var(--apicap-text);
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.apicap-input { width: 180px; }
+.apicap-select { min-width: 132px; }
+.apicap-select-sm { min-width: 90px; }
+.apicap-input:focus,
+.apicap-select:focus { border-color: var(--apicap-primary); }
+
+.apicap-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.apicap-domain-wrap { position: relative; }
+
+.apicap-domain-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  min-width: 220px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--apicap-panel);
+  border: 1px solid var(--apicap-border);
+  border-radius: 5px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.apicap-domain-tools {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--apicap-border);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+
+.apicap-mode-btn {
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--apicap-muted);
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.apicap-mode-btn:hover { color: var(--apicap-text); }
+
+.apicap-mode-btn.active {
+  color: var(--apicap-primary);
+  border-color: var(--apicap-primary);
+  background: rgba(92, 107, 192, 0.12);
+}
+
+.apicap-domain-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.apicap-domain-item:hover { background: var(--apicap-row-hover); }
+.apicap-empty-hint { padding: 8px; color: var(--apicap-muted); }
+
+.apicap-stats {
+  color: var(--apicap-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.apicap-table-wrap {
+  flex: 1 1 auto;
+  overflow: auto;
+}
+
+.apicap-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.apicap-table th,
+.apicap-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--apicap-border);
+  text-align: left;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.apicap-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--apicap-panel);
+  color: var(--apicap-muted);
+  font-weight: 600;
+}
+
+.apicap-table tbody tr { cursor: pointer; }
+.apicap-table tbody tr:hover { background: var(--apicap-row-hover); }
+.apicap-table tbody tr.active { background: rgba(92, 107, 192, 0.2); }
+
+.apicap-col-check { width: 34px; }
+.apicap-col-method { width: 78px; }
+.apicap-col-status { width: 66px; }
+.apicap-col-time { width: 76px; }
+.apicap-col-dup { width: 52px; }
+
+.apicap-url { display: block; overflow: hidden; text-overflow: ellipsis; }
+
+.apicap-method {
+  display: inline-block;
+  min-width: 52px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.apicap-m-get { color: #61affe; }
+.apicap-m-post { color: #49cc90; }
+.apicap-m-put { color: #fca130; }
+.apicap-m-delete { color: #f93e3e; }
+.apicap-m-patch { color: #50e3c2; }
+.apicap-m-other { color: var(--apicap-muted); }
+
+.apicap-s-ok { color: #49cc90; }
+.apicap-s-warn { color: #fca130; }
+.apicap-s-error { color: #f93e3e; }
+
+.apicap-dup {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: rgba(92, 107, 192, 0.22);
+  color: var(--apicap-primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.apicap-details {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 58%;
+  min-width: 360px;
+  background: var(--apicap-panel);
+  border-left: 1px solid var(--apicap-border);
+  box-shadow: -6px 0 20px rgba(0, 0, 0, 0.3);
+}
+
+.apicap-details-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--apicap-border);
+  flex: 0 0 auto;
+}
+
+.apicap-detail-title {
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.apicap-close {
+  border: none;
+  background: transparent;
+  color: var(--apicap-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.apicap-tabs {
+  display: flex;
+  gap: 12px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--apicap-border);
+  flex: 0 0 auto;
+}
+
+.apicap-tab {
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--apicap-muted);
+  padding: 7px 2px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.apicap-tab.active {
+  color: var(--apicap-primary);
+  border-bottom-color: var(--apicap-primary);
+}
+
+.apicap-tab-panel {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 10px;
+}
+
+.apicap-code {
+  margin: 0;
+  padding: 10px;
+  background: var(--apicap-code);
+  border: 1px solid var(--apicap-border);
+  border-radius: 4px;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.apicap-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: rgba(40, 40, 40, 0.95);
+  color: #ffffff;
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 60;
+}
+
+.apicap-toast.show { opacity: 1; }

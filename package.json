@@ -1,0 +1,10 @@
+{
+  "name": "api-capture-toolkit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Capture browser API requests from a DevTools panel or a userscript, export as Postman JSON",
+  "scripts": {
+    "test": "node --test test",
+    "build": "node scripts/build-userscript.js"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "API Capture Toolkit",
+  "version": "0.1.0",
+  "description": "在 DevTools 中抓取 fetch/XHR 并导出 Postman JSON；另有油猴/ScriptCat 脚本形态。",
+  "devtools_page": "devtools.html",
+  "permissions": ["storage"]
+}
